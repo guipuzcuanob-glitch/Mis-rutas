@@ -1,0 +1,17 @@
+{
+  "name": "BusRoute Navigator",
+  "short_name": "BusRoute",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#08111f",
+  "theme_color": "#0b1220",
+  "description": "PWA para crear rutas de autobús, compartirlas y abrirlas en Google Maps.",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230b1220'/%3E%3Crect x='24' y='18' width='80' height='66' rx='16' fill='%2334d399'/%3E%3Crect x='34' y='28' width='24' height='18' rx='4' fill='%23eaf7ff'/%3E%3Crect x='70' y='28' width='24' height='18' rx='4' fill='%23eaf7ff'/%3E%3Crect x='34' y='54' width='60' height='10' rx='4' fill='%230b1220'/%3E%3Ccircle cx='44' cy='92' r='10' fill='%233b82f6'/%3E%3Ccircle cx='84' cy='92' r='10' fill='%233b82f6'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

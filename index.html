@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BusRoute Navigator PWA</title>
+  <meta name="theme-color" content="#0b1220" />
+  <meta name="description" content="App web tipo Wikiloc para crear rutas de autobús, importar GPX, abrirlas en Maps o Google Maps y usarlas como PWA para conductores." />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-badge">🚌</div>
+        <div>
+          <h1>BusRoute Navigator</h1>
+          <p>PWA de rutas para conductores que no conocen el trayecto</p>
+        </div>
+      </div>
+
+      <section class="card">
+        <div class="section-title-row">
+          <h2>Ruta</h2>
+          <span id="statusBadge" class="pill">Lista</span>
+        </div>
+        <label>Nombre de la ruta</label>
+        <input id="routeName" type="text" placeholder="Ej. Línea Centro - Hospital" />
+
+        <label>Descripción</label>
+        <textarea id="routeDescription" rows="3" placeholder="Notas para el conductor, horarios, incidencias..."></textarea>
+
+        <div class="grid-2">
+          <div>
+            <label>Perfil de trazado</label>
+            <select id="routingProfile">
+              <option value="driving" selected>Bus / coche</option>
+              <option value="walking">A pie</option>
+              <option value="cycling">Bici</option>
+            </select>
+          </div>
+          <div>
+            <label>Navegación externa</label>
+            <select id="travelMode">
+              <option value="driving" selected>Coche / bus</option>
+              <option value="walking">A pie</option>
+              <option value="bicycling">Bici</option>
+              <option value="transit">Transporte público</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="button-row">
+          <button id="newRouteBtn" class="secondary">Nueva</button>
+          <button id="saveRouteBtn" class="primary">Guardar</button>
+          <button id="installBtn" class="secondary hidden">Instalar app</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-title-row">
+          <h2>Paradas</h2>
+          <span id="stopCountBadge" class="pill">0</span>
+        </div>
+        <p class="hint">Haz clic en el mapa para añadir paradas. Arrastra para reordenarlas. La línea se ajusta a carreteras cuando está disponible.</p>
+        <ul id="stopsList" class="stops-list"></ul>
+        <div class="button-row stacked-mobile">
+          <button id="clearStopsBtn" class="danger ghost">Vaciar</button>
+          <button id="fitRouteBtn" class="secondary">Ver ruta</button>
+          <button id="recalculateBtn" class="secondary">Recalcular trazado</button>
+        </div>
+      </section>
+
+      <section class="card driver-card">
+        <div class="section-title-row">
+          <h2>Modo conductor</h2>
+          <label class="switch">
+            <input type="checkbox" id="driverModeToggle" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div id="driverPanel" class="driver-panel hidden">
+          <div class="driver-stats">
+            <div class="stat-box">
+              <span class="label">Siguiente parada</span>
+              <strong id="nextStopName">—</strong>
+              <span id="nextStopDistance">Añade una ruta para empezar</span>
+            </div>
+            <div class="stat-box">
+              <span class="label">Progreso</span>
+              <strong id="driverProgress">0/0</strong>
+              <span id="driverEta">Sin ruta activa</span>
+            </div>
+          </div>
+          <div class="button-row stacked-mobile">
+            <button id="locateBtn" class="primary">Mi ubicación</button>
+            <button id="advanceStopBtn" class="secondary">Siguiente parada</button>
+            <button id="centerDriverBtn" class="secondary">Centrar bus</button>
+          </div>
+          <div class="button-row stacked-mobile">
+            <button id="navNextDefaultBtn" class="secondary">Navegar siguiente en la app predeterminada</button>
+            <button id="navNextGoogleBtn" class="secondary">Navegar siguiente en Google Maps</button>
+            <button id="navNextAppleBtn" class="secondary">Abrir siguiente en Maps</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-title-row">
+          <h2>Compartir y Maps</h2>
+        </div>
+        <label>App de mapas predeterminada</label>
+        <div class="grid-2">
+          <select id="mapsProvider">
+            <option value="auto" selected>Auto</option>
+            <option value="apple">Maps</option>
+            <option value="google">Google Maps</option>
+            <option value="waze">Waze</option>
+          </select>
+          <div class="provider-box">
+            <span class="label-mini">Detectado</span>
+            <strong id="detectedMapsProvider">Auto</strong>
+          </div>
+        </div>
+        <div class="button-row stacked-mobile">
+          <button id="openMapsBtn" class="primary">Abrir ruta en app de mapas</button>
+          <button id="copyMapsLinkBtn" class="secondary">Copiar enlace app de mapas</button>
+          <button id="openGoogleMapsBtn" class="secondary">Abrir ruta en Google Maps</button>
+          <button id="copyGoogleMapsBtn" class="secondary">Copiar enlace Google Maps</button>
+          <button id="copyShareLinkBtn" class="secondary">Copiar enlace compartible</button>
+          <button id="shareBtn" class="secondary">Compartir</button>
+        </div>
+        <p id="mapsHelp" class="hint subtle"></p>
+      </section>
+
+      <section class="card">
+        <div class="section-title-row">
+          <h2>Rutas guardadas</h2>
+          <span id="routeCountBadge" class="pill">0</span>
+        </div>
+        <div id="savedRoutes" class="saved-routes"></div>
+      </section>
+
+      <section class="card compact">
+        <h2>Datos</h2>
+        <div class="button-row stacked-mobile">
+          <button id="exportBtn" class="secondary">Exportar JSON</button>
+          <label class="file-label secondary">
+            Importar JSON
+            <input id="importInput" type="file" accept="application/json" hidden>
+          </label>
+          <label class="file-label secondary">
+            Importar GPX
+            <input id="importGpxInput" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden>
+          </label>
+        </div>
+        <p class="hint subtle">El importador GPX admite <code>wpt</code>, <code>rtept</code> y <code>trkpt</code>. Si el archivo no trae nombres, las paradas se numeran automáticamente.</p>
+      </section>
+    </aside>
+
+    <main class="map-wrapper">
+      <div class="map-topbar">
+        <div>
+          <h2 id="mapTitle">Ruta en edición</h2>
+          <p id="mapSubtitle">Diseña rutas visuales, compártelas y úsalas como app instalada.</p>
+        </div>
+        <div class="legend">
+          <span><i class="dot start"></i> Inicio</span>
+          <span><i class="dot stop"></i> Parada</span>
+          <span><i class="dot current"></i> Bus</span>
+          <span><i class="dot route"></i> Carretera</span>
+        </div>
+      </div>
+      <div id="map"></div>
+    </main>
+  </div>
+
+  <template id="stopItemTemplate">
+    <li class="stop-item">
+      <div class="drag-handle">⋮⋮</div>
+      <div class="stop-main">
+        <div class="stop-index"></div>
+        <div>
+          <input class="stop-name-input" type="text" />
+          <div class="stop-coords"></div>
+        </div>
+      </div>
+      <button class="icon-btn focus-btn" title="Ir al punto">📍</button>
+      <button class="icon-btn open-stop-google-btn" title="Abrir parada en Google Maps">🧭</button>
+      <button class="icon-btn remove-btn" title="Eliminar parada">✕</button>
+    </li>
+  </template>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="app.js"></script>
+</body>
+</html>
